@@ -1,0 +1,11 @@
+{
+  "ownership_checks": {
+    "base_url": "http://127.0.0.1:8001",
+    "source": "app.py",
+    "users": {"alice": "fake-token-alice", "bob": "fake-token-bob"},
+    "cases": [
+      {"path": "/invoices/1", "owner": "alice", "other": "bob"},
+      {"path": "/invoices/2", "owner": "bob", "other": "alice"}
+    ]
+  }
+}

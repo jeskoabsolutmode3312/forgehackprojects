@@ -11,10 +11,27 @@ class InvalidRequest(ValueError):
 
 
 @dataclass(frozen=True)
+class Finding:
+    id: str
+    category: str
+    title: str
+    severity: str
+    confidence: str
+    file_path: str
+    line_number: object  # int, or None when unknown
+    description: str
+    evidence: str
+    impact: str
+    recommended_fix: str
+    verification_status: str  # not_verified, unresolved, resolved or inconclusive
+
+
+@dataclass(frozen=True)
 class AssessmentRequest:
     project_name: str
     project_description: str
     repository_path: str
+    previous_finding_ids: tuple = ()  # ids from an earlier report, to recheck
 
     @classmethod
     def from_dict(cls, data: object) -> "AssessmentRequest":
@@ -29,11 +46,15 @@ class AssessmentRequest:
                 problems.append({"field": name, "problem": "must be a non-empty string"})
             elif len(value) > limit:
                 problems.append({"field": name, "problem": f"is longer than {limit} characters"})
-        for name in sorted(set(data) - set(FIELDS)):
+        previous = data.get("previous_finding_ids", [])
+        if not (isinstance(previous, list) and len(previous) <= 100
+                and all(isinstance(i, str) and len(i) <= 300 for i in previous)):
+            problems.append({"field": "previous_finding_ids", "problem": "must be a list of finding ids"})
+        for name in sorted(set(data) - set(FIELDS) - {"previous_finding_ids"}):
             problems.append({"field": name[:50], "problem": "is not a known field"})
         if problems:
             raise InvalidRequest(problems)
-        return cls(**data)
+        return cls(**{name: data[name] for name in FIELDS}, previous_finding_ids=tuple(previous))
 
 
 @dataclass(frozen=True)
@@ -41,7 +62,7 @@ class AssessmentReport:
     assessment_id: str
     project_name: str
     timestamp: str
-    overall_status: str  # "not_assessed" until the security checks exist
+    overall_status: str  # not_assessed, findings_open, inconclusive or passed_checked_scope
     findings: list
     areas_assessed: list
     areas_not_assessed: list

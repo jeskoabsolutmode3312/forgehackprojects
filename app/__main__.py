@@ -19,6 +19,7 @@ def main(argv=None) -> int:
     run.add_argument("path")
     run.add_argument("--name", required=True)
     run.add_argument("--description", required=True)
+    run.add_argument("--previous", help="an earlier report (JSON) whose findings to recheck")
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -42,10 +43,20 @@ def main(argv=None) -> int:
         finally:
             server.server_close()
         return 0
+    previous = []
+    if args.previous:
+        try:
+            with open(args.previous, encoding="utf-8-sig") as file:
+                previous = [finding["id"] for finding in json.load(file)["findings"]
+                            if finding["verification_status"] != "resolved"]
+        except (OSError, ValueError, KeyError, TypeError):
+            print(f"error: {args.previous} is not a saved AEGIS report", file=sys.stderr)
+            return 2
     try:
-        request = AssessmentRequest.from_dict(
-            {"project_name": args.name, "project_description": args.description, "repository_path": args.path}
-        )
+        request = AssessmentRequest.from_dict({
+            "project_name": args.name, "project_description": args.description,
+            "repository_path": args.path, "previous_finding_ids": previous,
+        })
         report = assess(request, settings.project_root)
     except (InvalidRequest, PathNotAllowed) as error:
         print(f"error: {error}", file=sys.stderr)
