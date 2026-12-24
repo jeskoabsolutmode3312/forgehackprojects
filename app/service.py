@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app import brain
 from app import security_authentication as authentication
 from app.schemas import AssessmentReport, AssessmentRequest
 
@@ -28,7 +29,7 @@ def resolve_project_path(raw: str, root: Path) -> Path:
     return path
 
 
-def assess(request: AssessmentRequest, root: Path) -> AssessmentReport:
+def assess(request: AssessmentRequest, root: Path, ai_client=None) -> AssessmentReport:
     project = resolve_project_path(request.repository_path, root)
     findings, assessed, limitations = [], [], []
     checks = []
@@ -70,6 +71,13 @@ def assess(request: AssessmentRequest, root: Path) -> AssessmentReport:
         overall, action = "not_assessed", "Do not treat this project as reviewed."
     limitations.append("Only the routes listed in aegis.json are tested. Secrets and dependencies are not checked yet.")
 
+    advice = None
+    if request.use_ai and findings:
+        try:
+            advice = brain.explain(request.project_description, findings, ai_client)
+        except brain.BrainError as error:
+            limitations.append(f"AI explanation unavailable: {error}. The findings above do not depend on it.")
+
     return AssessmentReport(
         assessment_id=str(uuid.uuid4()),
         project_name=request.project_name,
@@ -80,4 +88,5 @@ def assess(request: AssessmentRequest, root: Path) -> AssessmentReport:
         areas_not_assessed=[area for area in AREAS if area not in assessed],
         limitations=limitations,
         recommended_next_action=action,
+        ai=advice,
     )

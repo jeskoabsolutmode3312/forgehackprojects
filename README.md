@@ -2,14 +2,15 @@
 
 A security teammate for a development orchestrator (DevSwarm first).
 
-## What works now (milestone 2)
+## What works now (milestone 3)
 
 - A local web server (`GET /health`, `POST /assess`) and a command line
 - An access-control check: it asks a running local app for data as the wrong person
 - Rechecking earlier findings: `resolved`, `unresolved` or `inconclusive`
 - A toy invoice app with a planted flaw
+- Optional AI explanations of findings through Adaption (tested with fake responses only)
 
-**Not yet:** AI reasoning, secret and dependency checks. Only routes listed in a project's
+**Not yet:** secret and dependency checks, or AI choosing what to check. Only routes listed in a project's
 `aegis.json` are tested.
 
 ## Demo: find, fix, recheck
@@ -43,6 +44,23 @@ Use two terminals, both in the repository folder. On Windows use `py` instead of
    Expect `passed_checked_scope` with both findings `resolved`.
 
 To reset the demo: `git checkout demo/invoice_app/app.py`
+
+## Turn on the AI step (macOS)
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements-ai.txt
+    read -s "ADAPTION_API_KEY?Paste your Adaption key, then press Enter: "; export ADAPTION_API_KEY
+    python3 -m app models
+    export ADAPTION_MODEL=put-a-model-from-that-list-here
+
+With the toy app running, add `--ai` to the assess command:
+
+    python3 -m app assess demo/invoice_app --name invoices --description "toy invoice app" --ai
+
+The report gains an `ai` section. The AI only explains findings the checks proved; it cannot
+add, remove or resolve them. It receives your description and the evidence, not source code,
+keys or tokens. Over HTTP, send `"use_ai": true`.
 
 ## Start the server (Python 3.10 or newer, nothing to install)
 

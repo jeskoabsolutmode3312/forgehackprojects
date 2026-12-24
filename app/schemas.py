@@ -32,6 +32,7 @@ class AssessmentRequest:
     project_description: str
     repository_path: str
     previous_finding_ids: tuple = ()  # ids from an earlier report, to recheck
+    use_ai: bool = False  # off unless asked, so credits are never spent by surprise
 
     @classmethod
     def from_dict(cls, data: object) -> "AssessmentRequest":
@@ -50,11 +51,14 @@ class AssessmentRequest:
         if not (isinstance(previous, list) and len(previous) <= 100
                 and all(isinstance(i, str) and len(i) <= 300 for i in previous)):
             problems.append({"field": "previous_finding_ids", "problem": "must be a list of finding ids"})
-        for name in sorted(set(data) - set(FIELDS) - {"previous_finding_ids"}):
+        use_ai = data.get("use_ai", False)
+        if not isinstance(use_ai, bool):
+            problems.append({"field": "use_ai", "problem": "must be true or false"})
+        for name in sorted(set(data) - set(FIELDS) - {"previous_finding_ids", "use_ai"}):
             problems.append({"field": name[:50], "problem": "is not a known field"})
         if problems:
             raise InvalidRequest(problems)
-        return cls(**{name: data[name] for name in FIELDS}, previous_finding_ids=tuple(previous))
+        return cls(**{name: data[name] for name in FIELDS}, previous_finding_ids=tuple(previous), use_ai=use_ai)
 
 
 @dataclass(frozen=True)
@@ -68,3 +72,4 @@ class AssessmentReport:
     areas_not_assessed: list
     limitations: list
     recommended_next_action: str
+    ai: object = None  # {model, summary, advice} when the AI step ran

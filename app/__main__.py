@@ -4,7 +4,7 @@ import json
 import sys
 from dataclasses import asdict
 
-from app import __version__
+from app import __version__, brain
 from app.config import load_settings
 from app.schemas import AssessmentRequest, InvalidRequest
 from app.service import PathNotAllowed, assess
@@ -20,11 +20,20 @@ def main(argv=None) -> int:
     run.add_argument("--name", required=True)
     run.add_argument("--description", required=True)
     run.add_argument("--previous", help="an earlier report (JSON) whose findings to recheck")
+    run.add_argument("--ai", action="store_true", help="explain findings with Adaption (uses credits)")
+    commands.add_parser("models", help="list Adaption's hosted models")
     args = parser.parse_args(argv)
 
     settings = load_settings()
     if args.command == "health":
         print(f"aegis {__version__}: ok")
+        return 0
+    if args.command == "models":
+        try:
+            print("\n".join(brain.hosted_models(brain.make_client())) or "no models returned")
+        except brain.BrainError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
         return 0
     if args.command == "serve":
         from app.server import make_server
@@ -55,7 +64,7 @@ def main(argv=None) -> int:
     try:
         request = AssessmentRequest.from_dict({
             "project_name": args.name, "project_description": args.description,
-            "repository_path": args.path, "previous_finding_ids": previous,
+            "repository_path": args.path, "previous_finding_ids": previous, "use_ai": args.ai,
         })
         report = assess(request, settings.project_root)
     except (InvalidRequest, PathNotAllowed) as error:

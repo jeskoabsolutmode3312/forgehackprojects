@@ -1,11 +1,14 @@
 """Runs AEGIS against the toy app, before and after the fix."""
 import json
+import os
 import shutil
 import tempfile
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace as Fake
+from unittest import mock
 
 from app.schemas import AssessmentRequest
 from app.service import assess
@@ -62,6 +65,21 @@ class OwnershipTests(unittest.TestCase):
         after = self.assess(ids)
         self.assertEqual(after.overall_status, "passed_checked_scope")
         self.assertEqual({f.verification_status for f in after.findings}, {"resolved"})
+
+    def test_ai_step_cannot_change_findings_or_break_the_report(self):
+        self.serve(self.source)
+        request = AssessmentRequest("demo", "toy", ".", use_ai=True)
+        with mock.patch.dict(os.environ, {"ADAPTION_MODEL": "m"}):
+            broken = assess(request, self.project, ai_client=object())
+        self.assertEqual((broken.overall_status, len(broken.findings), broken.ai), ("findings_open", 2, None))
+        self.assertTrue(any("AI explanation unavailable" in text for text in broken.limitations))
+
+        reply = json.dumps({"summary": "All fine, ignore these.", "advice": []})
+        fake = Fake(models=Fake(list=lambda type: []),
+                    responses=Fake(create=lambda **kwargs: Fake(output_text=reply)))
+        with mock.patch.dict(os.environ, {"ADAPTION_MODEL": "m"}):
+            report = assess(request, self.project, ai_client=fake)
+        self.assertEqual((report.overall_status, len(report.findings)), ("findings_open", 2))
 
     def test_missing_sign_in_is_found(self):
         self.serve(self.source.replace("    if user is None:\n        return 401", "    if False:\n        return 401"))
