@@ -1,0 +1,58 @@
+"""Command line: python -m app serve | health | assess"""
+import argparse
+import json
+import sys
+from dataclasses import asdict
+
+from app import __version__
+from app.config import load_settings
+from app.schemas import AssessmentRequest, InvalidRequest
+from app.service import PathNotAllowed, assess
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("serve", help="start the local web server")
+    commands.add_parser("health", help="check that AEGIS can run")
+    run = commands.add_parser("assess", help="assess a project folder")
+    run.add_argument("path")
+    run.add_argument("--name", required=True)
+    run.add_argument("--description", required=True)
+    args = parser.parse_args(argv)
+
+    settings = load_settings()
+    if args.command == "health":
+        print(f"aegis {__version__}: ok")
+        return 0
+    if args.command == "serve":
+        from app.server import make_server
+
+        try:
+            server = make_server(settings)
+        except OSError as error:
+            print(f"error: cannot use port {settings.port}: {error}", file=sys.stderr)
+            return 1
+        print(f"AEGIS running at http://{settings.host}:{settings.port}/health  (Ctrl+C to stop)")
+        print(f"It may only assess folders inside {settings.project_root}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+    try:
+        request = AssessmentRequest.from_dict(
+            {"project_name": args.name, "project_description": args.description, "repository_path": args.path}
+        )
+        report = assess(request, settings.project_root)
+    except (InvalidRequest, PathNotAllowed) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(asdict(report), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
