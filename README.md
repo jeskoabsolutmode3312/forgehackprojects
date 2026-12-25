@@ -28,6 +28,8 @@ Use two terminals, both in the repository folder. On Windows use `py` instead of
        python3 -m app assess demo/invoice_app --name invoices --description "toy invoice app" > before.json
        cat before.json
 
+   Open http://127.0.0.1:8001 to see the leak in a browser.
+
    Expect `findings_open`: Bob can read Alice's invoice, and Alice can read Bob's.
 
 3. Fix it, as the builder. In `demo/invoice_app/app.py`, replace the `# PLANTED FLAW` line with:

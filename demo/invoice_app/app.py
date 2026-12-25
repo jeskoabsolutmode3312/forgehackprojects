@@ -3,6 +3,7 @@
 It contains a PLANTED FLAW: any signed-in user can read any invoice.
 """
 import json
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOKENS = {"fake-token-alice": "alice", "fake-token-bob": "bob"}
@@ -25,6 +26,14 @@ def view_invoice(user, invoice_id):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/":
+            page = (Path(__file__).parent / "index.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
         token = self.headers.get("Authorization", "").removeprefix("Bearer ")
         if self.path.startswith("/invoices/"):
             status, body = view_invoice(TOKENS.get(token), self.path.removeprefix("/invoices/"))
@@ -39,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Toy invoice app on http://127.0.0.1:8001  (Ctrl+C to stop)", flush=True)
+    print("Toy invoice app on http://127.0.0.1:8001  - open it in a browser  (Ctrl+C to stop)", flush=True)
     try:
         ThreadingHTTPServer(("127.0.0.1", 8001), Handler).serve_forever()
     except KeyboardInterrupt:

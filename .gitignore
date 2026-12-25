@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 before.json
 .DS_Store
+report.html
