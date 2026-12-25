@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app import brain
 from app import security_authentication as authentication
+from app import security_secrets as secrets
 from app.schemas import AssessmentReport, AssessmentRequest
 
 AREAS = ["authentication", "secrets", "dependencies"]
@@ -32,7 +33,7 @@ def resolve_project_path(raw: str, root: Path) -> Path:
 def assess(request: AssessmentRequest, root: Path, ai_client=None) -> AssessmentReport:
     project = resolve_project_path(request.repository_path, root)
     findings, assessed, limitations = [], [], []
-    checks = []
+    checks, bad_config = [], False
     try:
         config = authentication.load_config(project)
         if config is None:
@@ -40,7 +41,7 @@ def assess(request: AssessmentRequest, root: Path, ai_client=None) -> Assessment
         else:
             checks = authentication.run_checks(config)
     except authentication.BadConfig as error:
-        config = None
+        config, bad_config = None, True
         limitations.append(str(error))
 
     previous = set(request.previous_finding_ids)
@@ -53,7 +54,25 @@ def assess(request: AssessmentRequest, root: Path, ai_client=None) -> Assessment
             continue
         findings.append(authentication.to_finding(check, config["source"], status))
 
-    unknown = previous - {check["id"] for check in checks}
+    hits, scanned, skipped = secrets.scan(project)
+    for identifier, (path, line, kind) in hits.items():
+        status = "unresolved" if identifier in previous else "not_verified"
+        findings.append(secrets.to_finding(identifier, path, line, kind, status))
+    unrecheckable = set()
+    for identifier in sorted(previous - set(hits)):
+        if not identifier.startswith("SECRET:"):
+            continue
+        path, _, kind = identifier.removeprefix("SECRET:").rpartition(":")
+        if path in scanned:
+            findings.append(secrets.to_finding(identifier, path, None, kind.split("#")[0], "resolved"))
+        else:  # deleted, skipped or unreadable: we cannot say it was fixed
+            unrecheckable.add(identifier)
+    if scanned:
+        assessed.append("secrets")
+    if skipped:
+        limitations.append(f"{len(skipped)} file(s) were too large or unreadable and not searched for secrets.")
+
+    unknown = unrecheckable | {i for i in previous if not i.startswith("SECRET:")} - {c["id"] for c in checks}
     if unknown:
         limitations.append("Could not recheck: " + ", ".join(sorted(unknown)))
     unclear = [c for c in checks if c["result"] == "inconclusive"]
@@ -65,11 +84,12 @@ def assess(request: AssessmentRequest, root: Path, ai_client=None) -> Assessment
         overall, action = "findings_open", "Assign a builder to fix the findings, restart the app, then recheck."
     elif unclear or unknown:
         overall, action = "inconclusive", "Fix what stopped the checks, then run them again."
-    elif checks:
-        overall, action = "passed_checked_scope", "Only the listed routes passed. Review everything else separately."
+    elif checks or (scanned and not bad_config):
+        overall, action = "passed_checked_scope", "Only the checks in areas_assessed passed. Review the rest separately."
     else:
         overall, action = "not_assessed", "Do not treat this project as reviewed."
-    limitations.append("Only the routes listed in aegis.json are tested. Secrets and dependencies are not checked yet.")
+    limitations.append("Access control covers only routes in aegis.json. The secret check knows a few patterns, "
+                       "skips .env files and Git history, and can miss secrets. Dependencies are not checked.")
 
     advice = None
     if request.use_ai and findings:

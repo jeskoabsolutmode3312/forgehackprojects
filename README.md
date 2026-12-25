@@ -8,10 +8,12 @@ A security teammate for a development orchestrator (DevSwarm first).
 - An access-control check: it asks a running local app for data as the wrong person
 - Rechecking earlier findings: `resolved`, `unresolved` or `inconclusive`
 - A toy invoice app with a planted flaw
+- A secret check: keys and passwords written into the code, with values hidden
+- `AGENTS.md`: tells DevSwarm's main assistant to bring in AEGIS (not yet tested in DevSwarm)
 - Optional AI explanations of findings through Adaption (tested with fake responses only)
 
-**Not yet:** secret and dependency checks, or AI choosing what to check. Only routes listed in a project's
-`aegis.json` are tested.
+**Not yet:** dependency checks, or AI choosing what to check. Access control covers only routes listed in a
+project's `aegis.json`.
 
 ## Demo: find, fix, recheck
 
@@ -44,6 +46,13 @@ Use two terminals, both in the repository folder. On Windows use `py` instead of
    Expect `passed_checked_scope` with both findings `resolved`.
 
 To reset the demo: `git checkout demo/invoice_app/app.py`
+
+## Demo: a secret in the code
+
+    python3 -m app assess demo/secret_app --name secrets --description "toy settings file"
+
+Expect one finding in `config.py`. The password there is made up. To fix it, replace that line with
+`DB_PASSWORD = os.environ.get("DB_PASSWORD")`, add `import os`, and run again with `--previous`.
 
 ## Turn on the AI step (macOS)
 
@@ -99,4 +108,6 @@ AEGIS only assesses folders inside the folder you start it from. To change that,
 - `app/server.py`: web layer only (standard library; can be swapped for FastAPI later)
 - `app/service.py`, `app/schemas.py`: AEGIS logic and data shapes
 - `app/security_authentication.py`: the access-control check
+- `app/security_secrets.py`: the secret check
+- `demo/secret_app/`: a file with a made-up password
 - `demo/invoice_app/`: toy app and its `aegis.json`

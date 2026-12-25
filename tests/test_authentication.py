@@ -96,7 +96,7 @@ class OwnershipTests(unittest.TestCase):
         server.shutdown()
         server.server_close()
         report = self.assess()
-        self.assertEqual((report.overall_status, report.areas_assessed), ("inconclusive", []))
+        self.assertEqual((report.overall_status, report.areas_assessed), ("inconclusive", ["secrets"]))
 
     def test_removing_a_case_does_not_resolve_it(self):
         self.serve(self.source.replace(FLAW, FIX))
