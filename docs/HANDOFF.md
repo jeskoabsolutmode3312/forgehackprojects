@@ -96,6 +96,12 @@ has been run. The 1.x file was written from memory.
 `docs/opencode/` (see its README), set `ADAPTION_API_KEY`, pick the model with `/models`, and ask
 OpenCode to list the files in the folder. Success means the model answers and the file tool runs.
 
+## Update, 18:38 Dubai
+On Eashan's Mac (reported with screenshots): all 39 tests pass; OpenCode 2.3.0 with the v2 config reads
+files using Adaption's DeepSeek model; DevSwarm created a child from `security-hardening`, and
+`message-parent` / `read-messages` carried "hello" back. Asim's Mac is not needed. Tasks 1 and 2 below
+are done; the real two-agent build (task 3) has not run.
+
 ## Next three tasks, in order
 1. **OpenCode + Adaption smoke test** (above). Fix the config file and its README to match the result.
 2. **Fix the stub-interface problem** in `AGENTS.md` and `docs/DEMO_VIDEO.md` (small text change).

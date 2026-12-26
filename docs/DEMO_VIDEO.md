@@ -24,12 +24,12 @@ Show both workspaces side by side, then AEGIS's `security.py` and `aegis.json`.
 Show the parent passing messages between `builder` and `aegis` through HiveControl.
 
 ## 4. Attack it
-Start the builder's app **before** it has merged AEGIS's branch, then:
+Start the builder's app with AEGIS's **stub** `security.py` (merged first, ownership not yet enforced), then:
 
     python3 demo/attack.py <path to AEGIS's notes_app> 127.0.0.1:8001
 
-Stop the app, start the merged one, and run the same command. `GOT IN` should become `BLOCKED`.
-The builder was told to leave security to AEGIS, so say that in the video. If the first run shows no
+Stop the app, merge AEGIS's finished code, start it again, and run the same command. `GOT IN` should become `BLOCKED`.
+The first run uses a stub that allows everyone, so say that in the video. If the first run shows no
 `GOT IN`, say so; do not add a flaw and present it as the AI's.
 
 Say "these attacks were blocked", not "the app is secure".
