@@ -22,7 +22,7 @@ class CliTests(unittest.TestCase):
 
     def test_assess(self):
         code, out = self.run_cli("assess", ".", "--name", "demo", "--description", "toy")
-        self.assertEqual((code, json.loads(out)["overall_status"]), (0, "not_assessed"))
+        self.assertEqual((code, json.loads(out)["gate_decision"]), (3, "BLOCKED"))
 
     def test_assess_outside_root(self):
         self.assertEqual(self.run_cli("assess", "..", "--name", "demo", "--description", "toy")[0], 2)

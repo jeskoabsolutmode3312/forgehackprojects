@@ -33,6 +33,7 @@ class AssessmentRequest:
     repository_path: str
     previous_finding_ids: tuple = ()  # ids from an earlier report, to recheck
     use_ai: bool = False  # off unless asked, so credits are never spent by surprise
+    use_osv: bool = False  # sends package names and versions to api.osv.dev
 
     @classmethod
     def from_dict(cls, data: object) -> "AssessmentRequest":
@@ -48,17 +49,18 @@ class AssessmentRequest:
             elif len(value) > limit:
                 problems.append({"field": name, "problem": f"is longer than {limit} characters"})
         previous = data.get("previous_finding_ids", [])
-        if not (isinstance(previous, list) and len(previous) <= 100
+        if not (isinstance(previous, list) and len(previous) <= 500
                 and all(isinstance(i, str) and len(i) <= 300 for i in previous)):
             problems.append({"field": "previous_finding_ids", "problem": "must be a list of finding ids"})
-        use_ai = data.get("use_ai", False)
-        if not isinstance(use_ai, bool):
-            problems.append({"field": "use_ai", "problem": "must be true or false"})
-        for name in sorted(set(data) - set(FIELDS) - {"previous_finding_ids", "use_ai"}):
+        flags = {name: data.get(name, False) for name in ("use_ai", "use_osv")}
+        for name, value in flags.items():
+            if not isinstance(value, bool):
+                problems.append({"field": name, "problem": "must be true or false"})
+        for name in sorted(set(data) - set(FIELDS) - {"previous_finding_ids", *flags}):
             problems.append({"field": name[:50], "problem": "is not a known field"})
         if problems:
             raise InvalidRequest(problems)
-        return cls(**{name: data[name] for name in FIELDS}, previous_finding_ids=tuple(previous), use_ai=use_ai)
+        return cls(**{name: data[name] for name in FIELDS}, previous_finding_ids=tuple(previous), **flags)
 
 
 @dataclass(frozen=True)
@@ -72,4 +74,7 @@ class AssessmentReport:
     areas_not_assessed: list
     limitations: list
     recommended_next_action: str
+    gate_decision: str = "BLOCKED"  # PASS, FAIL or BLOCKED; only PASS is approval
+    blocked_reasons: tuple = ()
+    tested_target: object = None  # the address live checks ran against
     ai: object = None  # {model, summary, advice} when the AI step ran

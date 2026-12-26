@@ -10,6 +10,9 @@ from app.schemas import AssessmentRequest, InvalidRequest
 from app.service import PathNotAllowed, assess
 
 
+EXIT = {"PASS": 0, "FAIL": 1, "BLOCKED": 3}  # 2 means the command itself was wrong
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -21,6 +24,8 @@ def main(argv=None) -> int:
     run.add_argument("--description", required=True)
     run.add_argument("--previous", help="an earlier report (JSON) whose findings to recheck")
     run.add_argument("--ai", action="store_true", help="explain findings with Adaption (uses credits)")
+    run.add_argument("--allow-target", help="approve live checks against this address, e.g. 127.0.0.1:8001")
+    run.add_argument("--osv", action="store_true", help="look up known vulnerabilities at api.osv.dev")
     commands.add_parser("models", help="list Adaption's hosted models")
     args = parser.parse_args(argv)
 
@@ -65,13 +70,15 @@ def main(argv=None) -> int:
         request = AssessmentRequest.from_dict({
             "project_name": args.name, "project_description": args.description,
             "repository_path": args.path, "previous_finding_ids": previous, "use_ai": args.ai,
+            "use_osv": args.osv,
         })
-        report = assess(request, settings.project_root)
+        report = assess(request, settings.project_root,
+                        allowed_target=args.allow_target or settings.allowed_target)
     except (InvalidRequest, PathNotAllowed) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     print(json.dumps(asdict(report), indent=2))
-    return 0
+    return EXIT[report.gate_decision]
 
 
 if __name__ == "__main__":

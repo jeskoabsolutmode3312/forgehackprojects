@@ -2,10 +2,14 @@
   "ownership_checks": {
     "base_url": "http://127.0.0.1:8001",
     "source": "app.py",
-    "users": {"alice": "fake-token-alice", "bob": "fake-token-bob"},
+    "users": {
+      "alice": {"token_env": "AEGIS_TEST_ALICE_TOKEN"},
+      "bob": {"token_env": "AEGIS_TEST_BOB_TOKEN"}
+    },
+    "protected_fields": ["total", "note"],
     "cases": [
-      {"path": "/invoices/1", "owner": "alice", "other": "bob"},
-      {"path": "/invoices/2", "owner": "bob", "other": "alice"}
+      {"path": "/invoices/1", "owner": "alice"},
+      {"path": "/invoices/2", "owner": "bob"}
     ]
   }
 }

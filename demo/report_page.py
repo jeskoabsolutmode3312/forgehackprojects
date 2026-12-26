@@ -15,7 +15,8 @@ def page(reports):
     out = [f"<!doctype html><meta charset='utf-8'><title>AEGIS report</title><style>{STYLE}</style><h1>AEGIS security report</h1>"]
     e = lambda value: html.escape(str(value))
     for report in reports:
-        out.append(f"<h2>{e(report['project_name'])}: {e(report['overall_status'].replace('_', ' '))}</h2>")
+        out.append(f"<h2>{e(report['project_name'])}: {e(report['gate_decision'])}</h2>")
+        out += [f"<p>Blocked: {e(reason)}</p>" for reason in report["blocked_reasons"]]
         for f in report["findings"]:
             status = f["verification_status"]
             out.append(f"<div class='f {e(status)}'><b class='s'>{e(status.replace('_', ' '))}</b>"

@@ -60,7 +60,8 @@ def make_server(settings: Settings) -> ThreadingHTTPServer:
             except (ValueError, RecursionError):
                 return self._send(HTTPStatus.BAD_REQUEST, {"error": "malformed JSON"})
             try:
-                report = assess(AssessmentRequest.from_dict(body), settings.project_root)
+                report = assess(AssessmentRequest.from_dict(body), settings.project_root,
+                                allowed_target=settings.allowed_target)
             except InvalidRequest as error:
                 return self._send(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": "invalid request", "details": error.problems})
             except PathNotAllowed as error:

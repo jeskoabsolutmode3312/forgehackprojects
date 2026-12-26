@@ -12,7 +12,7 @@ button.alt{background:#596275}.bad{border:3px solid #d92d20;background:#fff1f0}.
 <button onclick="signIn('alice')">Sign in as Alice</button><button class="alt" onclick="signIn('bob')">Sign in as Bob</button>
 <div id="mine"></div><div id="other"></div>
 <script>
-const users={alice:{token:'fake-token-alice',own:'1',theirs:'2',them:'Bob'},bob:{token:'fake-token-bob',own:'2',theirs:'1',them:'Alice'}};
+const users={alice:{token:'__ALICE__',own:'1',theirs:'2',them:'Bob'},bob:{token:'__BOB__',own:'2',theirs:'1',them:'Alice'}};
 let me;
 const el=id=>document.getElementById(id);
 async function get(id){const r=await fetch('/invoices/'+id,{headers:{Authorization:'Bearer '+users[me].token},cache:'no-store'});return [r.status,await r.json()]}
