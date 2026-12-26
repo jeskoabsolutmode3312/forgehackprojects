@@ -20,5 +20,5 @@
 - Any way to register a custom agent runtime. We assume there is none and claim none.
 
 ## Workflow
-A dedicated child workspace whose assistant runs the AEGIS command and sends the JSON
-report to the parent. AEGIS is a program that assistant runs, not a native agent.
+See `AGENTS.md`. AEGIS is a child workspace whose assistant writes security code and runs this tool.
+The two-agent flow has **not** been demonstrated yet.
