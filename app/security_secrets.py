@@ -32,7 +32,7 @@ QUOTED = re.compile(rf"""(?i)\b([a-z0-9_-]*{NAMES})["']?\s*[:=]\s*["']([^"'\s),;
 # The same without quotes, only in configuration files, where that is normal.
 BARE = re.compile(rf"""(?i)^\s*(?:export\s+|ENV\s+|-\s+)?([a-z0-9_.-]*{NAMES})\s*[:=]\s*([^\s"'#(]{{8,}})\s*(?:#.*)?$""")
 # Only a value that is entirely a stand-in is ignored.
-PLACEHOLDER = re.compile(r"(?i)__[a-z0-9_]+__|<.*>|\$.*|\{\{.*\}\}|%s.*|x+|\*+|change[-_]?me|your[-_][a-z0-9_-]*|"
+PLACEHOLDER = re.compile(r"(?i)__[a-z0-9_]+__|\{env:[a-z0-9_]+\}|<.*>|\$.*|\{\{.*\}\}|%s.*|x+|\*+|change[-_]?me|your[-_][a-z0-9_-]*|"
                          r"example[-_]?(?:key|token|secret|password|value)?|placeholder|redacted|dummy[-_]?value")
 
 

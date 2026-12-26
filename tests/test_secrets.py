@@ -67,6 +67,10 @@ class SecretTests(unittest.TestCase):
         self.write("x.py", 'PASSWORD = "example' + FAKE + '"\n' + 'TOKEN = "fake-' + FAKE + '"\n')
         self.assertEqual(len(self.run_assess().findings), 2)
 
+    def test_environment_references_are_not_secrets(self):
+        self.write("opencode.json", json.dumps({"apiKey": "{env:ADAPTION_API_KEY}"}))
+        self.assertEqual(self.found(), set())
+
     def test_committed_env_is_read_but_local_one_is_not(self):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         self.write(".gitignore", ".env*\n")
