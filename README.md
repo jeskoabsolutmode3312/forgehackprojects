@@ -1,5 +1,10 @@
 # AEGIS
 
+> **Prototype.** Built for ForgeHacks with limited time and no budget. It shows the idea on a small
+> app: an AI security teammate that works while the app is being built. It is not production ready and
+> does not prove that any app is secure. The newest version is on the `security-hardening-1` branch;
+> the video kit is in `video/`.
+
 A security teammate for a development orchestrator (DevSwarm first).
 
 ## What works now
